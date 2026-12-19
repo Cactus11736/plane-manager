@@ -1,5 +1,8 @@
 # Changelog
 
+- **6.11** (2026-12-19): Final plane: once flying the Albatross, saves up for the Condor ($28M, the biggest) and
+  buys it, even though it scores only ~15% better (`CFG.finalPlane`, '' to stop at the Albatross). Bought the
+  Albatross at OS63 on 2026-12-19.
 - **6.10** (2026-12-19): Records which version the game tab is actually running (`ppManager:running`), so the
   weekly check can tell an installed update from one the game tab hasn't loaded yet.
 - **6.9** (2026-12-16): Hosted on GitHub with `@updateURL`/`@downloadURL`, so Tampermonkey updates it by itself.

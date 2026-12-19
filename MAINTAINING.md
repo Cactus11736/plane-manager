@@ -16,8 +16,8 @@ never reaches him.
 - Never add code that taps real-money things (the store, Stripe, jump packs, liveries, Pilots Club), anything that
   spends the company treasury (buttons like `For SPAM`, `Buy for SPAM`, `For <TAG>`), or that types credentials.
   The shop's second tap must stay limited to `Buy for you` / `Confirm`.
-- Don't change his settings, strategies or how the script plays beyond what keeps it working. If the game adds a
-  big new feature, note it in the message instead of building it.
+- Don't remove or reshape his strategies or change his settings' meaning. New features go in alongside them
+  (see step 5b), with a `CFG` switch, and every one is named in the message.
 - Don't run `__ppCommit()` until the week's findings are handled (fixed and pushed, or nothing to fix).
 
 ## Steps
@@ -64,14 +64,30 @@ never reaches him.
    (`tests/harness.js` mocks the canvas: a view is a list of `[text, x, y, onTap]` labels, see the existing tests),
    check it fails on the old script, then fix the script until `node tests/run-all.js` passes. Keep changes small
    and in the script's existing style.
+5b. **Add new features (Justus asked for this on 2026-12-19).** After the fixes, look at what the game added this
+   week (the changelog lines and the `+` strings) and build support for whatever helps the script's job: more
+   money per hour, getting to and flying the biggest planes, licences, and running unattended without getting
+   stuck. Examples: a new plane or licence on the jet path goes into `PLANES`/`PERF`/the licence ladder (read its
+   speed, seats, cargo, price and licence from the bundle; the plane's `score` decides if it's worth buying);
+   a new job type, bonus, event or daily reward that pays goes into job ranking or the daily check-in; a new
+   card, popup or button that can block the screen gets handled so it never gets stuck there; a new report the
+   game shows can go in the Report. Also fix anything you notice the script doing badly in the log.
+   Rules for features:
+   - Every feature gets a `CFG` switch (on by default), a comment saying what it does, a test in `tests/` and a
+     line in `CHANGELOG.md`. One or two features a week at most: small and reliable beats big.
+   - In-game money only, never real money, never the company treasury, never credentials (the hard rules win).
+   - Never spend in-game money on cosmetics (liveries, paint, credits) or on anything that doesn't earn it back.
+   - If something big would change how the game is played (a new strategy, flying for the company), build it
+     switched **off** and say in the message how to turn it on.
+   - If nothing new is worth adding, say so. Don't invent work.
 6. **Ship.** Bump the version in both places (the `// @version` header and the `VERSION` fallback near the top;
    the test checks they match): 6.9 → 6.10 → 6.11 ... Tampermonkey compares each number, so 6.10 is newer
    than 6.9. Add a line to `CHANGELOG.md`. Commit and push to `main`. Then, in the tab, `await __ppCommit()`,
    and close the tab.
 7. **Record.** Always append one line to `CHECKS.md` (date, game build, labels found, his installed version,
    what you did) and push it, even when nothing changed.
-8. **Tell him.** End with one or two plain sentences: what the game changed, what you fixed and the new version,
-   or "nothing needed this week". Mention the bank and the plane he's flying in a few words.
+8. **Tell him.** End with a few plain sentences: what the game changed, what you fixed, what you added (and how to
+   turn it off), the new version, or "nothing needed this week". Mention the bank and the plane he's flying in a few words.
    No questions unless you were blocked.
 
 ## Where things are in the script

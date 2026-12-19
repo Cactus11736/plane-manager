@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pocket Pilots Manager
 // @namespace    justus.pocketpilots
-// @version      6.10
+// @version      6.11
 // @description  Plays Pocket Pilots on its own toward the big passenger jets: picks jobs by $/hr (company, route, world-event and new-airport aware), takes checkrides, buys and sells planes, daily check-in, taps the game's Update card. Phone alerts (free ntfy app), dead-man alarm, overnight and weekly reports, licence progress, logbook, records, passport, projections, company scoreboard. Updates itself weekly from GitHub. Toggle: bar top-left or Alt+Shift+A.
 // @match        https://pilots.nimblebit.com/*
 // @run-at       document-start
@@ -16,7 +16,7 @@
   'use strict';
   if (window.__ppAutofly) return; // same guard as v1: only one copy ever runs
   window.__ppAutofly = true;
-  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '6.10'; // keep the fallback equal to @version
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '6.11'; // keep the fallback equal to @version
   try { localStorage.setItem('ppManager:version', VERSION); } catch (e) {} // read by the weekly check (tools/weekly-check.js)
 
   // ===================== SETTINGS =====================
@@ -26,6 +26,8 @@
     skipCheckrides: ['heli', 'twinheli', 'heavylift'], // no helicopters: the jet path is PPL > CPL > Multi > (IFR) > Jet > ATP > Heavy
     buyPlanes: true,             // buy upgrades from the Shop at airports you land at
     upgradeRatio: 1.2,           // only buy a plane that scores at least 1.2x your current one
+    finalPlane: 'condor',        // ...except this one (the biggest): bought once it's affordable even though it's only ~15% better than
+                                 // the Albatross, since nothing else needs the money by then. '' to stop at the Albatross.
     waitForBetterHours: 24,      // ...but skip it if a plane 15% better than that is within this many hours of your recent earnings
     sellOld: true,               // after buying, sell the old plane parked here (55% back)
     sellRemote: true,            // sell planes you no longer fly wherever they're parked (35% back elsewhere)
@@ -470,7 +472,7 @@
           for (const r of rows) {
             const type = TYPE_BY_NAME[r.text], p = PLANES[type];
             if (owned.has(type) || !sv.licenses.includes(p[1]) || p[5] > budget) continue;
-            if (score(type) < curScore * CFG.upgradeRatio) continue;
+            if (!worthIt(type, curScore)) continue;
             if (!best || score(type) > score(best.type)) best = { type, row: r };
           }
           if (!best) { backToJobs(st); pause(1500); return DONE; }
@@ -552,12 +554,14 @@
   }
 
   // What the shop step would buy if it were in stock: the best upgrade you're licensed for and can afford.
+  // Is this plane worth buying over one that scores `cur`? 1.2x better, or just better for the final (biggest) plane.
+  function worthIt(type, cur) { return score(type) >= cur * (type === CFG.finalPlane ? 1.05 : CFG.upgradeRatio); }
   function upgradeTarget(sv) {
     const cur = currentType(sv), curScore = (score(cur) || score('skylark')) * (flyingCompanyPlane(sv) ? 0.7 : 1);
     const owned = new Set(sv.fleet.map((f) => f.type)), budget = sv.money - reserve;
     let best = null;
     for (const [type, p] of Object.entries(PLANES)) {
-      if (owned.has(type) || !sv.licenses.includes(p[1]) || p[5] > budget || score(type) < curScore * CFG.upgradeRatio) continue;
+      if (owned.has(type) || !sv.licenses.includes(p[1]) || p[5] > budget || !worthIt(type, curScore)) continue;
       if (!best || score(type) > score(best)) best = type;
     }
     // A plane bought now and replaced a day later sells back at 55%: if one at least 15% better than the best
@@ -983,8 +987,8 @@
   // "All you're waiting on is a licence": you can afford an upgrade that needs a licence you don't have,
   // and there's no upgrade you're licensed for and can afford (the shop would just buy that).
   function waitingOnLicence(sv) {
-    const need = (score(currentType(sv)) || score('skylark')) * (flyingCompanyPlane(sv) ? 0.7 : 1) * CFG.upgradeRatio;
-    const ladder = Object.entries(PLANES).filter(([t]) => score(t) >= need);
+    const cur = (score(currentType(sv)) || score('skylark')) * (flyingCompanyPlane(sv) ? 0.7 : 1);
+    const ladder = Object.entries(PLANES).filter(([t]) => worthIt(t, cur));
     const can = (p) => p[5] <= sv.money;
     return ladder.some(([, p]) => !sv.licenses.includes(p[1]) && can(p)) && !ladder.some(([, p]) => sv.licenses.includes(p[1]) && can(p));
   }
@@ -1644,8 +1648,8 @@
   }
   const signed = (n) => (n < 0 ? '-' : '+') + fmt(Math.abs(n));
   function nextPlaneLine(sv) {
-    const need = (score(currentType(sv)) || score('skylark')) * (flyingCompanyPlane(sv) ? 0.7 : 1) * CFG.upgradeRatio;
-    const ladder = Object.entries(PLANES).filter(([t]) => score(t) >= need).sort((a, b) => a[1][5] - b[1][5]);
+    const cur = (score(currentType(sv)) || score('skylark')) * (flyingCompanyPlane(sv) ? 0.7 : 1);
+    const ladder = Object.entries(PLANES).filter(([t]) => worthIt(t, cur)).sort((a, b) => a[1][5] - b[1][5]);
     const ok = ladder.find(([, p]) => sv.licenses.includes(p[1]));
     if (!ok) return ladder.length ? `Next plane: ${ladder[0][1][0]}, after the ${licName(ladder[0][1][1])}` : 'Next plane: none';
     const togo = ok[1][5] - sv.money;
@@ -2039,7 +2043,7 @@
         cash -= CHECKRIDE_FEE[id]; lic.add(id); licAt[id] = jobH; ctyAt[id] = ctys;
         events.push({ t, kind: 'licence', id, name: licName(id), price: CHECKRIDE_FEE[id] });
       }
-      const buy = Object.entries(PLANES).filter(([k, p]) => lic.has(p[1]) && score(k) >= score(type) * CFG.upgradeRatio && p[5] <= cash).sort((a, b) => score(b[0]) - score(a[0]))[0];
+      const buy = Object.entries(PLANES).filter(([k, p]) => lic.has(p[1]) && worthIt(k, score(type)) && p[5] <= cash).sort((a, b) => score(b[0]) - score(a[0]))[0];
       if (buy) { cash -= buy[1][5]; if (CFG.sellOld) cash += resale(); type = buy[0]; events.push({ t, kind: 'plane', id: buy[0], name: buy[1][0], price: buy[1][5] }); }
       for (const [k, p] of Object.entries(PLANES)) if (affordAt[k] == null && lic.has(p[1]) && nw() >= p[5]) affordAt[k] = t;
       // Your real pace (downtime included), scaled by how much this plane earns per flight hour vs the one you fly now.
