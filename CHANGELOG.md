@@ -1,5 +1,7 @@
 # Changelog
 
+- **6.10** (2026-12-19): Records which version the game tab is actually running (`ppManager:running`), so the
+  weekly check can tell an installed update from one the game tab hasn't loaded yet.
 - **6.9** (2026-12-16): Hosted on GitHub with `@updateURL`/`@downloadURL`, so Tampermonkey updates it by itself.
   Records its running version in `localStorage['ppManager:version']` for the weekly check. Tests and the weekly
   check tool added to the repo.

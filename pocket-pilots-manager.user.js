@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pocket Pilots Manager
 // @namespace    justus.pocketpilots
-// @version      6.9
+// @version      6.10
 // @description  Plays Pocket Pilots on its own toward the big passenger jets: picks jobs by $/hr (company, route, world-event and new-airport aware), takes checkrides, buys and sells planes, daily check-in, taps the game's Update card. Phone alerts (free ntfy app), dead-man alarm, overnight and weekly reports, licence progress, logbook, records, passport, projections, company scoreboard. Updates itself weekly from GitHub. Toggle: bar top-left or Alt+Shift+A.
 // @match        https://pilots.nimblebit.com/*
 // @run-at       document-start
@@ -16,7 +16,7 @@
   'use strict';
   if (window.__ppAutofly) return; // same guard as v1: only one copy ever runs
   window.__ppAutofly = true;
-  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '6.9'; // keep the fallback equal to @version
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '6.10'; // keep the fallback equal to @version
   try { localStorage.setItem('ppManager:version', VERSION); } catch (e) {} // read by the weekly check (tools/weekly-check.js)
 
   // ===================== SETTINGS =====================
@@ -1453,8 +1453,13 @@
     if (s.run(st, sv) === DONE) nextStep();
   }
 
+  let ranAt = 0;
   function tick() {
     keepAwake();
+    if (window.__flashHot && Date.now() - ranAt > 60e3) { // which version the GAME tab is running (the weekly check reads it)
+      ranAt = Date.now();
+      try { localStorage.setItem('ppManager:running', JSON.stringify({ v: VERSION, t: ranAt })); } catch (e) {}
+    }
     if (!on) return show('OFF');
     const st = window.__flashHot && window.__flashHot.state, sv = readSave();
     if (!st || !sv) return show('waiting for game to load');

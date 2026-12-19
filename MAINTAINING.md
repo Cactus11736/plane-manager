@@ -54,8 +54,10 @@ never reaches him.
    - Log problems (`x<count> <message>`): the same problem 5+ times in a week, while the script was running, is a
      bug to fix. Use the `DEBUG` dump (what was on screen) to see why. Problems on days with no flights usually
      mean the laptop was asleep: not a bug.
-   - `SCRIPT v...` older than this repo's `@version` for more than a day: Tampermonkey isn't updating. Tell him in
-     the message to open the raw link in the README once and press Update.
+   - `SCRIPT v... installed` is what Tampermonkey has (the check tab runs it too); `game tab runs v...` is what his
+     game is actually running. Installed older than this repo's `@version` for more than a day: Tampermonkey isn't
+     updating, so tell him to open the raw link in the README once and press Update. Game tab older than installed
+     for more than 2 days: tell him to reload the game tab (the game's own updates normally reload it).
    - `SAVE` line: if the bank is far above the next plane's price and no `BOUGHT` line appears all week, the
      buying path is broken: investigate.
 5. **Fix and test.** For each fix: add or extend a case in `tests/` that reproduces the new game behaviour
