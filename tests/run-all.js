@@ -14,6 +14,8 @@ const CASES = [
   { name: 'smoke: job → take off → land → back to the board', file: 'smoke.test.js', want: [/took off: true to KPDX/, /after landing: screen airport/] },
   { name: 'buy: "Buy for you" second button (in a company)', file: 'buy.test.js', want: [/fleet a220, albatross/] },
   { name: 'buy: "Confirm" second button (no company)', file: 'buy.test.js', env: { OLD: '1' }, want: [/fleet a220, albatross/] },
+  { name: 'final plane: buys the Condor when flying the Albatross with $35M', file: 'condor.test.js', want: [/fleet albatross, condor/] },
+  { name: 'final plane: no Condor with only $20M', file: 'condor.test.js', env: { MONEY: '20000000' }, want: [/fleet albatross · bank \$20,000,000/] },
   { name: 'find a plane: long scrolling menu', file: 'find.test.js', env: { VARIANT: 'menu' }, want: [/Albatross for sale today at OPRS/] },
   { name: 'find a plane: menu drawn late', file: 'find.test.js', env: { VARIANT: 'lazy' }, want: [/Albatross for sale today at OPRS/] },
   { name: 'find a plane: Close not readable', file: 'find.test.js', env: { VARIANT: 'noclose' }, want: [/Albatross for sale today at OPRS/] },
