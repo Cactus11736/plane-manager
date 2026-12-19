@@ -108,7 +108,10 @@ await (async () => {
 
   // 5. The script in this browser: version, settings, last 8 days of its log
   const ver = localStorage.getItem('ppManager:version') || '(not recorded: older than 6.9)';
-  rep.push(`SCRIPT v${ver} · on ${localStorage.getItem('ppManager:on')} · strategy ${localStorage.getItem('ppManager:strategy')} · mode ${localStorage.getItem('ppManager:mode')}`);
+  const run = getJ('ppManager:running', null);
+  const runTxt = run ? `game tab runs v${run.v} (seen ${Math.round((Date.now() - run.t) / 60e3)} min ago)` : 'game tab version not recorded (older than 6.10, or game not opened since)';
+  if (run && run.v !== ver && Date.now() - run.t < 864e5) warn.push(`game tab still runs v${run.v} but Tampermonkey has v${ver}: it switches at the next game reload`);
+  rep.push(`SCRIPT v${ver} installed · ${runTxt} · on ${localStorage.getItem('ppManager:on')} · strategy ${localStorage.getItem('ppManager:strategy')} · mode ${localStorage.getItem('ppManager:mode')}`);
   const sv = (getJ('flash.save.main', {}) || {}).data || {};
   const plane = (sv.fleet || []).find((f) => f.reg === sv.plane);
   rep.push(`SAVE bank $${Math.round(sv.money || 0).toLocaleString()} · flying ${plane ? plane.type : '?'} · fleet ${(sv.fleet || []).map((f) => f.type).join(',')} · licences ${(sv.licenses || []).join(',')} · flights ${(sv.stats || {}).flights}`);
