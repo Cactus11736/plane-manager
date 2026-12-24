@@ -45,6 +45,8 @@ await (async () => {
     ['REGIONAL', 'airport size chip'],
     ['STRIP', 'airport size chip'],
     ['Barn find', 'barn find card (skipped)'],
+    ['Can’t fly', 'job the game refuses (skipped)'],
+    ['Hills block takeoff', 'job the game refuses (skipped)'],
     ['sellArm', 'game state: armed second tap'],
     ['boardTo', 'game state: board filter'],
     ['boardSort', 'game state: board sort'],
