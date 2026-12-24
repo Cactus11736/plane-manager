@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pocket Pilots Manager
 // @namespace    justus.pocketpilots
-// @version      6.11
+// @version      6.12
 // @description  Plays Pocket Pilots on its own toward the big passenger jets: picks jobs by $/hr (company, route, world-event and new-airport aware), takes checkrides, buys and sells planes, daily check-in, taps the game's Update card. Phone alerts (free ntfy app), dead-man alarm, overnight and weekly reports, licence progress, logbook, records, passport, projections, company scoreboard. Updates itself weekly from GitHub. Toggle: bar top-left or Alt+Shift+A.
 // @match        https://pilots.nimblebit.com/*
 // @run-at       document-start
@@ -16,7 +16,7 @@
   'use strict';
   if (window.__ppAutofly) return; // same guard as v1: only one copy ever runs
   window.__ppAutofly = true;
-  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '6.11'; // keep the fallback equal to @version
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '6.12'; // keep the fallback equal to @version
   try { localStorage.setItem('ppManager:version', VERSION); } catch (e) {} // read by the weekly check (tools/weekly-check.js)
 
   // ===================== SETTINGS =====================
@@ -62,6 +62,8 @@
     licenceMargin: 0.70,         // Licences: accept up to 70% lower $/hr for hub / new-country / new-airport jobs
     eventHelpOnce: true,         // world events: make sure of one delivery a week (it shares in tier payouts worth up to $80,000)
     eventMargin: 0.50,           // ...taking an event job if it pays at least half the best rate (not on Home / Company field)
+    skipUnflyable: true,         // a job the game won't fly (its Fly button reads "Can’t fly", "UBBB · Hills block takeoff"...): skip that
+                                 // destination for an hour and fly the next best job; alert if no job here can be flown (false = old behaviour)
     autoUpdateGame: true,        // tap Update on the game's "New version" card when on the ground (else it waits for you forever)
     licenceFreeFlightNm: 600,    // Licences, when a licence needs countries: free-fly to the nearest new country if it's this close (double when all in; 0 = never)
                                  // (any pay once all you're waiting on is a licence)
@@ -334,6 +336,14 @@
   const isSurvey = (j) => !!j && (j.kind === 'survey' || !!j.survey);
   const sarOk = () => mode === 'around' && Date.now() - lastUserInput < CFG.sarIfActiveMin * 60e3;
   const badJob = () => false;
+  // Jobs the game won't let this plane fly (builds 257-264, Dec 2026: hills, poles, short runways, full groups). The Fly
+  // button is replaced by the reason, split on " · " ("UBBB" / "Hills block takeoff"), or by "Can’t fly" / "Tap for
+  // details" when the reason is long. Such a destination is skipped for an hour (CFG.skipUnflyable). If job after job is
+  // refused at one airport, the plane itself probably can't leave it (that takes a jump): alert and hold.
+  const NOFLY_RX = /^(Can.t fly|Tap for details|Hills block takeoff|That group.s full)$| · Hills block takeoff$|runway is too short|can.t climb (back )?out|: jump it /;
+  const noFly = new Map(); // 'to:CODE' → when it was refused
+  const noFlyHit = (r) => !!r.code && Date.now() - (noFly.get('to:' + r.code) || 0) < 3600e3;
+  let noFlyRun = { at: '', n: 0 };
   // The board's Fly button: "Fly to KPAE", "Fly the tour", "Fly your first solo", "Fly to X & back", and on a route "Fly leg 2 to CYXE".
   const FLY_RX = /^Fly (to |the |your |leg \d+ to )/;
   // Multi-leg routes (game update, Nov 2026). The save holds the route under way: { id, name, reg, legs: [...], i (next leg), bonus, by }.
@@ -814,7 +824,8 @@
         r.eff = (r.eff || r.perHour) + (r.explore / Math.max(0.25, r.mins / 60));
       }
     }
-    return rows;
+    // Destinations the game refused this hour are left out (never the next leg of your route: anything else ends it).
+    return CFG.skipUnflyable ? rows.filter((r) => (r.route && !r.route.offer) || !noFlyHit(r)) : rows;
   }
   // The board's best row for money. The game always lists routes first, whatever the sort, so they're judged on their own:
   // the next leg of the route you're on always wins (anything else ends it), and a new route wins if leg pay + bonus beats the best job.
@@ -1243,10 +1254,32 @@
           f = sub && findAll(rx(/^Fly \S/)).filter((l) => l.y < sub.y && sub.y - l.y < 40).pop();
         }
         if (f) { tap(f, 6000, 'file plan'); return show(`filing: ${f.text}`); }
+        const no = CFG.skipUnflyable && st.job && !r && findAll(rx(NOFLY_RX)).filter((l) => l.y > window.innerHeight * 0.7).pop();
+        if (no) { skipUnflyable(st, sv, no); return; }
         if (!this.dumped && Date.now() - stepStart > 60000) { this.dumped = true; debugDump(st, 'no Fly button'); log('fly: no Fly button for a minute (screen labels saved to ppManager:debug)'); }
         show('looking for Fly button');
       },
     };
+  }
+
+  // The selected job can't be flown (see NOFLY_RX): skip its destination for an hour and choose again.
+  function skipUnflyable(st, sv, no) {
+    const here = sv.at ? sv.at.code : '?', to = st.job.to || '?';
+    if (noFlyRun.at !== here) noFlyRun = { at: here, n: 0 };
+    noFlyRun.n++;
+    noFly.set('to:' + to, Date.now());
+    const why = findAll(rx(NOFLY_RX)).filter((l) => l.y > window.innerHeight * 0.7).map((l) => l.text).join(' / ') || no.text;
+    log(`fly: the game won't fly the job to ${to} ("${why}") · skipping ${to} for an hour`);
+    st.job = null; st.dest = null;
+    if (noFlyRun.n >= 4) { // four different jobs refused here: it's this airport, not the jobs
+      noFlyRun.n = 0;
+      debugDump(st, `every job refused at ${here}`, true);
+      const name = (PLANES[currentType(sv)] || ['the plane'])[0];
+      log(`fly: the game won't fly any job from ${here} in the ${name} · holding 10 min (it may need a jump to a lower airport or a longer runway)`);
+      alertPhone('stuck', 'Plane Manager: stranded', `The game won't fly any job from ${here} in the ${name} ("${why}"). It may need a jump somewhere lower or to a longer runway: open the game and tap the button for details.`, { key: 'nofly', gapMin: 120, tags: 'warning', priority: 4 });
+      noFly.clear(); pause(10 * 60000);
+    }
+    plan.unshift(routeDue(sv) ? stepRouteLeg() : stepChooseJob()); stepStart = Date.now();
   }
 
   // ===================== IN-FLIGHT: PHOTOS AND FIRE =====================

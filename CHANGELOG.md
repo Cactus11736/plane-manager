@@ -1,5 +1,9 @@
 # Changelog
 
+- **6.12** (2026-12-23): Jobs the game won't fly (builds 257 to 264: hills, poles, short runways, full groups) show
+  `Can’t fly` / `Tap for details` or `UBBB · Hills block takeoff` where the Fly button was. The script used to wait on
+  that button and re-pick the same job; now it skips that destination for an hour and flies the next best job. If four
+  jobs in a row are refused at one airport it alerts "stranded" and holds 10 min (`CFG.skipUnflyable`, false to turn off).
 - **6.11** (2026-12-19): Final plane: once flying the Albatross, saves up for the Condor ($28M, the biggest) and
   buys it, even though it scores only ~15% better (`CFG.finalPlane`, '' to stop at the Albatross). Bought the
   Albatross at OS63 on 2026-12-19.
