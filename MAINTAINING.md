@@ -18,6 +18,8 @@ never reaches him.
   The shop's second tap must stay limited to `Buy for you` / `Confirm`.
 - Don't remove or reshape his strategies or change his settings' meaning. New features go in alongside them
   (see step 5b), with a `CFG` switch, and every one is named in the message.
+- Never write the owner's name (or any personal detail) into the repo: it's public. Say "the owner" in files and
+  commit messages. His name goes only in the final message to him.
 - Don't run `__ppCommit()` until the week's findings are handled (fixed and pushed, or nothing to fix).
 
 ## Steps
