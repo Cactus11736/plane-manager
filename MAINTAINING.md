@@ -1,6 +1,6 @@
 # Weekly maintenance (for the Claude session that runs every Wednesday night)
 
-Justus asked for this to run hands-off: he doesn't want to come back to it. Fix what you can, test it, push it,
+The owner asked for this to run hands-off: he doesn't want to come back to it. Fix what you can, test it, push it,
 and send him one short line about what happened. Ask him nothing unless something below says to stop.
 
 Tampermonkey in his Chrome installs a new copy of `pocket-pilots-manager.user.js` from this repo's `main`
@@ -64,7 +64,7 @@ never reaches him.
    (`tests/harness.js` mocks the canvas: a view is a list of `[text, x, y, onTap]` labels, see the existing tests),
    check it fails on the old script, then fix the script until `node tests/run-all.js` passes. Keep changes small
    and in the script's existing style.
-5b. **Add new features (Justus asked for this on 2026-12-19).** After the fixes, look at what the game added this
+5b. **Add new features (the owner asked for this on 2026-12-19).** After the fixes, look at what the game added this
    week (the changelog lines and the `+` strings) and build support for whatever helps the script's job: more
    money per hour, getting to and flying the biggest planes, licences, and running unattended without getting
    stuck. Examples: a new plane or licence on the jet path goes into `PLANES`/`PERF`/the licence ladder (read its
