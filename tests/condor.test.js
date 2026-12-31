@@ -1,5 +1,13 @@
 // Final plane: flying the Albatross with enough money, the script buys the Condor (only ~15% better, but it's the biggest).
 // MONEY=20000000: can't afford it, so nothing is bought.
+// FINAL=condor: runs a copy of the script with the old target (CFG.finalPlane 'condor'), which buys it.
+// Default (6.13): the target is the Cloudliner ('a380'), so the Condor is NOT bought even with $35M.
+if (process.env.FINAL) {
+  const fs = require('fs'), path = require('path'), os = require('os');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'pocket-pilots-manager.user.js'), 'utf8').replace(/finalPlane: '[^']*'/, `finalPlane: '${process.env.FINAL}'`);
+  const tmp = path.join(os.tmpdir(), `ppm-final-${process.pid}.user.js`);
+  fs.writeFileSync(tmp, src); process.env.PPM = tmp;
+}
 const h = require('./harness');
 const { st, sv, writeSave, logs, alerts, errs, tick } = h;
 const out = (...a) => process.stdout.write(a.join(' ') + '\n');
