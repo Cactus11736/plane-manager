@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pocket Pilots Manager
 // @namespace    justus.pocketpilots
-// @version      6.12
+// @version      6.13
 // @description  Plays Pocket Pilots on its own toward the big passenger jets: picks jobs by $/hr (company, route, world-event and new-airport aware), takes checkrides, buys and sells planes, daily check-in, taps the game's Update card. Phone alerts (free ntfy app), dead-man alarm, overnight and weekly reports, licence progress, logbook, records, passport, projections, company scoreboard. Updates itself weekly from GitHub. Toggle: bar top-left or Alt+Shift+A.
 // @match        https://pilots.nimblebit.com/*
 // @run-at       document-start
@@ -16,7 +16,7 @@
   'use strict';
   if (window.__ppAutofly) return; // same guard as v1: only one copy ever runs
   window.__ppAutofly = true;
-  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '6.12'; // keep the fallback equal to @version
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '6.13'; // keep the fallback equal to @version
   try { localStorage.setItem('ppManager:version', VERSION); } catch (e) {} // read by the weekly check (tools/weekly-check.js)
 
   // ===================== SETTINGS =====================
@@ -26,8 +26,10 @@
     skipCheckrides: ['heli', 'twinheli', 'heavylift'], // no helicopters: the jet path is PPL > CPL > Multi > (IFR) > Jet > ATP > Heavy
     buyPlanes: true,             // buy upgrades from the Shop at airports you land at
     upgradeRatio: 1.2,           // only buy a plane that scores at least 1.2x your current one
-    finalPlane: 'condor',        // ...except this one (the biggest): bought once it's affordable even though it's only ~15% better than
-                                 // the Albatross, since nothing else needs the money by then. '' to stop at the Albatross.
+    finalPlane: 'a380',          // ...except this one (the biggest): bought once it's affordable even if it scores only a bit better.
+                                 // 'a380' is the 525-seat Cloudliner (Dec 25 2026). Until its specs are in PLANES the script won't buy it,
+                                 // and the Condor isn't bought either (the game says it earns about the same as the Albatross), so the
+                                 // bank keeps growing toward the Cloudliner. 'condor' for the old target, '' to stop at the Albatross.
     waitForBetterHours: 24,      // ...but skip it if a plane 15% better than that is within this many hours of your recent earnings
     sellOld: true,               // after buying, sell the old plane parked here (55% back)
     sellRemote: true,            // sell planes you no longer fly wherever they're parked (35% back elsewhere)

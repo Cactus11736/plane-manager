@@ -1,5 +1,9 @@
 # Changelog
 
+- **6.13** (2026-12-31): Target is now the biggest plane, the 525-seat Cloudliner (`a380`, Heavy rating, game build 266),
+  not the Condor. The game's own tip says the Condor earns about the same as the Albatross, so it isn't bought any more
+  and the bank keeps growing. The Cloudliner is bought automatically once its specs (price, speed, cargo, range,
+  runway) are added to `PLANES`/`PERF` (`CFG.finalPlane`: 'condor' for the old target, '' to stop at the Albatross).
 - **6.12** (2026-12-23): Jobs the game won't fly (builds 257 to 264: hills, poles, short runways, full groups) show
   `Can’t fly` / `Tap for details` or `UBBB · Hills block takeoff` where the Fly button was. The script used to wait on
   that button and re-pick the same job; now it skips that destination for an hour and flies the next best job. If four
